@@ -1,0 +1,91 @@
+    <!-- JavaScript Navigasi, AJAX, & Logika Otomatis Pilihan Menu -->
+    <script>
+        function bukaHalamanForm() {
+            document.getElementById('mainPage').classList.add('hidden');
+            document.getElementById('formPage').classList.remove('hidden');
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+
+        function kembaliKeUndangan() {
+            document.getElementById('formPage').classList.add('hidden');
+            document.getElementById('mainPage').classList.remove('hidden');
+        }
+
+        // --- FITUR BARU: Otomatis Sembunyikan/Munculkan Menu Makanan & Minuman ---
+        const radioDatang = document.querySelector('input[value="Datang"]');
+        const radioTidakDatang = document.querySelector('input[value="Tidak Datang"]');
+        const selectMakanan = document.getElementById('makanan');
+        const selectMinuman = document.getElementById('minuman');
+
+        // Ambil elemen pembungkus (form-group) makanan dan minuman biar bisa disembunyikan sembuh total
+        const formGroupMakanan = selectMakanan.closest('.form-group');
+        const formGroupMinuman = selectMinuman.closest('.form-group');
+
+        function aturVisibilitasMenu() {
+            if (radioTidakDatang.checked) {
+                // Kalau TIDAK DATANG: Sembunyikan jalurnya & matikan kewajiban mengisi
+                formGroupMakanan.classList.add('hidden');
+                formGroupMinuman.classList.add('hidden');
+                selectMakanan.required = false;
+                selectMinuman.required = false;
+                
+                // Reset isinya jadi kosong agar tidak ikut terkirim menunya
+                selectMakanan.value = "";
+                selectMinuman.value = "";
+            } else {
+                // Kalau DATANG: Munculkan kembali & wajibkan mengisi
+                formGroupMakanan.classList.remove('hidden');
+                formGroupMinuman.classList.remove('hidden');
+                selectMakanan.required = true;
+                selectMinuman.required = true;
+            }
+        }
+
+        // Pasang sensor pendeteksi klik pada pilihan kehadiran
+        radioDatang.addEventListener('change', aturVisibilitasMenu);
+        radioTidakDatang.addEventListener('change', aturVisibilitasMenu);
+
+
+        // --- SISTEM AJAX WEB3FORMS ---
+        const form = document.getElementById('rsvpForm');
+        const submitBtn = document.getElementById('submitBtn');
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            submitBtn.innerText = "Mengirim...";
+            submitBtn.disabled = true;
+
+            const formData = new FormData(form);
+            const object = Object.fromEntries(formData);
+            const json = JSON.stringify(object);
+
+            fetch('https://api.web3forms.com/submit', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: json
+            })
+            .then(async (response) => {
+                let res = await response.json();
+                if (response.status == 200) {
+                    alert(`Terima kasih, konfirmasi kehadiran kamu berhasil dikirim langsung ke Aurel! ✨`);
+                    form.reset();
+                    aturVisibilitasMenu(); // Kembalikan form ke posisi semula setelah reset
+                    kembaliKeUndangan();
+                } else {
+                    alert("Waduh, ada kendala: " + res.message);
+                }
+            })
+            .catch(error => {
+                alert("Sistem sibuk, silakan coba beberapa saat lagi.");
+            })
+            .then(function() {
+                submitBtn.innerText = "Kirim Konfirmasi";
+                submitBtn.disabled = false;
+            });
+        });
+    </script>
+</body>
+</html>
